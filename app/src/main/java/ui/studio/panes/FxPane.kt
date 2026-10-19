@@ -1,4 +1,4 @@
-package com.example.surroundsound.ui.studio
+package com.example.surroundsound.ui.studio.panes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.surroundsound.model.FxConfig
 import com.example.surroundsound.model.Scales
+import com.example.surroundsound.ui.studio.StudioFormats
+import com.example.surroundsound.ui.studio.components.NoteLine
+import com.example.surroundsound.ui.studio.components.PanelLabel
+import com.example.surroundsound.ui.studio.components.ParamRow
+import com.example.surroundsound.ui.studio.components.StudioChip
+import com.example.surroundsound.ui.studio.components.StudioPanel
 import com.example.surroundsound.ui.theme.LocalStudioTokens
 
 /** One dial's worth of state, so the rack can be laid out in one or two columns. */

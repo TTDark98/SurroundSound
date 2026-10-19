@@ -1,0 +1,27 @@
+{
+  "version": "0.2",
+  "words": [
+    "afrobeat",
+    "amapiano",
+    "androidx",
+    "biquad",
+    "bitrate",
+    "composable",
+    "downbeat",
+    "foley",
+    "hihat",
+    "lofi",
+    "playhead",
+    "samplerate",
+    "semitone",
+    "semitones",
+    "surroundsound",
+    "synthwave",
+    "timecode",
+    "viewmodel"
+  ],
+  "ignorePaths": [
+    "build/**",
+    ".gradle/**"
+  ]
+}

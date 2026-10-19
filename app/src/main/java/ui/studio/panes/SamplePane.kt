@@ -1,4 +1,4 @@
-package com.example.surroundsound.ui.studio
+package com.example.surroundsound.ui.studio.panes
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -48,28 +50,25 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.example.surroundsound.model.BUILT_IN_SOURCES
+import com.example.surroundsound.model.MicPhase
 import com.example.surroundsound.model.SampleMetadata
+import com.example.surroundsound.model.StatusTone
+import com.example.surroundsound.ui.studio.StudioFormats
+import com.example.surroundsound.ui.studio.components.NoteLine
+import com.example.surroundsound.ui.studio.components.PanelLabel
+import com.example.surroundsound.ui.studio.components.StudioButton
+import com.example.surroundsound.ui.studio.components.StudioButtonRole
+import com.example.surroundsound.ui.studio.components.StudioNumber
+import com.example.surroundsound.ui.studio.components.StudioPanel
+import com.example.surroundsound.ui.studio.components.StudioText
+import com.example.surroundsound.ui.studio.components.studioSize
 import com.example.surroundsound.ui.theme.LocalStudioTokens
 import com.example.surroundsound.ui.theme.mix
 import kotlin.math.abs
-
-/** One of the four built-in foley sources. */
-data class StudioSource(val id: String, val label: String, val hint: String)
-
-val BUILT_IN_SOURCES = listOf(
-    StudioSource("woods", "Woods", "dry and close"),
-    StudioSource("kitchen", "Kitchen", "hard, bright hits"),
-    StudioSource("field", "Field", "long open tails"),
-    StudioSource("paper", "Paper", "soft and airy")
-)
-
-enum class MicPhase { READY, RECORDING, PROCESSING, DENIED, UNAVAILABLE, ERROR }
-
-enum class StatusTone { NEUTRAL, GOOD, BAD }
 
 @Composable
 fun SamplePane(
@@ -135,10 +134,6 @@ fun SamplePane(
         }
     }
 }
-
-/* ==========================================================================
-   Foley recorder
-   ========================================================================== */
 
 @Composable
 private fun FoleyRecorderPanel(
@@ -273,10 +268,6 @@ private fun MicButton(
     }
 }
 
-/* ==========================================================================
-   Built-in sources
-   ========================================================================== */
-
 @Composable
 private fun SourcesPanel(selectedId: String, onSelect: (String) -> Unit) {
     val t = LocalStudioTokens.current
@@ -314,10 +305,6 @@ private fun SourcesPanel(selectedId: String, onSelect: (String) -> Unit) {
     }
 }
 
-/* ==========================================================================
-   Waveform + trim
-   ========================================================================== */
-
 @Composable
 private fun WaveformPanel(
     rawBuffer: FloatArray?,
@@ -334,7 +321,6 @@ private fun WaveformPanel(
     onUseSources: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val t = LocalStudioTokens.current
     StudioPanel {
         PanelLabel("Waveform")
 
@@ -354,6 +340,7 @@ private fun WaveformPanel(
                 onTrimChange = onTrimChange
             )
             Spacer(Modifier.height(10.dp))
+            val t = LocalStudioTokens.current
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TrimCaption(label = "Trim start", value = StudioFormats.timecode(trimStart))
                 Spacer(Modifier.weight(1f))
@@ -470,7 +457,7 @@ private fun WaveformTrim(
     val bars = WAVE_BARS
     val peaks = remember(rawBuffer) { waveformPeaks(rawBuffer, bars) }
     val duration = (rawBuffer?.size ?: 0).toFloat() / 44100f
-    var widthPx by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var widthPx by remember { mutableFloatStateOf(1f) }
     val startState = rememberUpdatedState(trimStart)
     val endState = rememberUpdatedState(trimEnd)
 
@@ -489,7 +476,6 @@ private fun WaveformTrim(
         Canvas(Modifier.fillMaxSize()) {
             val centreY = size.height / 2f
             val barW = size.width / bars
-            // kept region wash
             drawRect(
                 color = t.accent.copy(alpha = 0.12f),
                 topLeft = Offset(size.width * regionStart, 0f),
@@ -508,7 +494,6 @@ private fun WaveformTrim(
                     cornerRadius = CornerRadius(1.dp.toPx())
                 )
             }
-            // trim boundary hairlines
             listOf(regionStart, regionEnd).forEach { fraction ->
                 val x = size.width * fraction
                 drawLine(
@@ -547,7 +532,7 @@ private fun WaveformTrim(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.TrimHandle(
+private fun BoxScope.TrimHandle(
     fraction: Float,
     alignTop: Boolean,
     onDelta: (Float) -> Unit
@@ -590,7 +575,6 @@ private fun androidx.compose.foundation.layout.BoxScope.TrimHandle(
     }
 }
 
-/** Positions a child at `fraction` across a parent measured later, keeping it on screen. */
 private fun Modifier.offsetFraction(fraction: Float): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
@@ -622,10 +606,6 @@ private fun waveformPeaks(buffer: FloatArray?, bars: Int): FloatArray {
     for (i in out.indices) out[i] /= maxPeak
     return out
 }
-
-/* ==========================================================================
-   Status line
-   ========================================================================== */
 
 @Composable
 fun StatusPanel(title: String, detail: String, tone: StatusTone) {
