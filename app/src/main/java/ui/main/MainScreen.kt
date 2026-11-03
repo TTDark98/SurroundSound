@@ -20,7 +20,7 @@ import com.example.surroundsound.ui.welcome.WelcomeScreen
 /**
  * Main application entry screen.
  *
- * Hosts the studio theme provider, shows the welcome poster on first launch, and
+ * Hosts the studio theme provider, shows the welcome poster on each app launch, and
  * delegates to [StudioScreen] after that.
  */
 @Composable
@@ -29,7 +29,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var activeTheme by remember { mutableStateOf(ThemePreference.load(context)) }
     var previewTheme by remember { mutableStateOf<StudioTheme?>(null) }
-    var showIntro by remember { mutableStateOf(!ThemePreference.hasSeenIntro(context)) }
+    var showIntro by remember { mutableStateOf(true) }
     val effectiveTheme = previewTheme ?: activeTheme
 
     SurroundSoundTheme(theme = effectiveTheme) {
@@ -42,7 +42,6 @@ fun MainScreen(modifier: Modifier = Modifier) {
             if (intro) {
                 WelcomeScreen(
                     onStart = {
-                        ThemePreference.markIntroSeen(context)
                         showIntro = false
                     },
                     isLandscape = isLandscape

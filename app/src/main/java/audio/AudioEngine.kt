@@ -51,9 +51,9 @@ class AudioEngine {
     var currentStep = -1
         private set
 
-    var activePattern: PatternState = Presets.LOFI.pattern.copyDeep()
-    var activeFx: FxConfig = Presets.LOFI.fxDefaults
-    var activeBpm: Int = Presets.LOFI.bpm
+    @Volatile var activePattern: PatternState = Presets.LOFI.pattern.copyDeep()
+    @Volatile var activeFx: FxConfig = Presets.LOFI.fxDefaults
+    @Volatile var activeBpm: Int = Presets.LOFI.bpm
 
     var onStepChange: ((Int) -> Unit)? = null
     var onSampleLoaded: ((SampleMetadata) -> Unit)? = null

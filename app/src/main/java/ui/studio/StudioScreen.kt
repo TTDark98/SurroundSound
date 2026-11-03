@@ -319,7 +319,8 @@ fun StudioScreen(
                                 fx = state.fx,
                                 bpm = state.bpm,
                                 twoColumn = isLandscape,
-                                onFxChange = { viewModel.updateFx(it) }
+                                onFxChange = { viewModel.updateFx(it) },
+                                onScaleSelect = { viewModel.selectScale(it) }
                             )
 
                             TAB_PADS -> PadsPane(

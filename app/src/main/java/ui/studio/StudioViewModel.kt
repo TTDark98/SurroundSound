@@ -7,6 +7,7 @@ import com.example.surroundsound.model.BeatStyle
 import com.example.surroundsound.model.FxConfig
 import com.example.surroundsound.model.MelodicStep
 import com.example.surroundsound.model.MicPhase
+import com.example.surroundsound.model.MusicalScale
 import com.example.surroundsound.model.PatternState
 import com.example.surroundsound.model.Presets
 import com.example.surroundsound.model.Scales
@@ -44,6 +45,7 @@ class StudioViewModel(
     private var toastJob: Job? = null
     private var recordTimerJob: Job? = null
     private var auditionJob: Job? = null
+    private var scaleAuditionJob: Job? = null
 
     init {
         audioEngine.onStepChange = { step ->
@@ -63,6 +65,7 @@ class StudioViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        scaleAuditionJob?.cancel()
         audioEngine.stopSequencer()
         audioEngine.stopAudioEngine()
     }
@@ -95,13 +98,99 @@ class StudioViewModel(
     }
 
     fun updateBpm(value: Int) {
-        _state.update { it.copy(bpm = value) }
+        val current = _state.value
+        val division = StudioFormats.delayDivision(current.fx.delayTime, current.bpm)
+        val newDelay = StudioFormats.delaySeconds(division, value)
+        val newFx = current.fx.copy(delayTime = newDelay)
+        _state.update { it.copy(bpm = value, fx = newFx) }
         audioEngine.updateBpm(value)
+        audioEngine.updateFx(newFx)
+    }
+
+    fun selectScale(scaleId: String) {
+        val scale = Scales.getScale(scaleId)
+        val current = _state.value
+        val newFx = FxConfig(
+            reverbMix = scale.reverbMix,
+            delayMix = scale.delayMix,
+            delayTime = StudioFormats.delaySeconds(scale.delayDivision, current.bpm),
+            delayFeedback = scale.delayFeedback,
+            filterCutoff = scale.filterCutoff,
+            distortion = scale.distortion,
+            scaleId = scale.id,
+            rootNote = current.fx.rootNote,
+            swing = scale.swing
+        )
+        val nextPattern = if (current.fx.scaleId != scale.id) {
+            val oldScale = Scales.getScale(current.fx.scaleId).intervals
+            val newScale = scale.intervals
+            current.pattern.remapScaleDegrees(oldScale, newScale)
+        } else {
+            current.pattern
+        }
+
+        _state.update { it.copy(fx = newFx, pattern = nextPattern) }
+        audioEngine.updateFx(newFx)
+        if (nextPattern !== current.pattern) {
+            audioEngine.updatePattern(nextPattern)
+        }
+
+        if (!current.isPlaying) {
+            auditionScale(scale)
+        }
+        showToast(scale.name)
+    }
+
+    private fun auditionScale(scale: MusicalScale) {
+        scaleAuditionJob?.cancel()
+        scaleAuditionJob = viewModelScope.launch {
+            val root = (scale.intervals.firstOrNull() ?: 0) + _state.value.fx.rootNote
+            audioEngine.triggerVoice(TrackId.BASS, root - 12, velocity = 0.9f)
+            delay(110)
+            audioEngine.triggerVoice(TrackId.MELODY, root, velocity = 0.85f)
+            if (scale.intervals.size > 2) {
+                delay(110)
+                audioEngine.triggerVoice(TrackId.MELODY, scale.intervals[2], velocity = 0.8f)
+            }
+            if (scale.intervals.size > 3) {
+                delay(110)
+                audioEngine.triggerVoice(TrackId.MELODY, scale.intervals[3], velocity = 0.85f)
+            }
+        }
     }
 
     fun updateFx(fx: FxConfig) {
+        val current = _state.value
+        if (current.fx.scaleId != fx.scaleId) {
+            selectScale(fx.scaleId)
+            return
+        }
         _state.update { it.copy(fx = fx) }
         audioEngine.updateFx(fx)
+    }
+
+    /** Keep each note's scale degree while moving the current pattern into the chosen scale. */
+    private fun PatternState.remapScaleDegrees(oldScale: List<Int>, newScale: List<Int>): PatternState {
+        fun remap(pitch: Int): Int {
+            var bestDistance = Int.MAX_VALUE
+            var bestPitch = pitch
+            oldScale.forEachIndexed { degree, interval ->
+                for (octave in -4..4) {
+                    val candidate = interval + octave * 12
+                    val distance = kotlin.math.abs(candidate - pitch)
+                    if (distance < bestDistance) {
+                        bestDistance = distance
+                        bestPitch = newScale[degree.coerceAtMost(newScale.lastIndex)] + octave * 12
+                    }
+                }
+            }
+            return bestPitch
+        }
+
+        return copy(
+            melody = melody.map { it.copy(pitch = remap(it.pitch)) },
+            bass = bass.map { it.copy(pitch = remap(it.pitch)) }
+        )
     }
 
     fun togglePlay() {
@@ -109,12 +198,16 @@ class StudioViewModel(
         if (s.isPlaying) {
             stopTransport()
         } else {
+            scaleAuditionJob?.cancel()
+            scaleAuditionJob = null
             audioEngine.startSequencer(presetsByStyle[s.currentStyle], s.fx, s.pattern)
             _state.update { it.copy(isPlaying = true) }
         }
     }
 
     fun stopTransport() {
+        scaleAuditionJob?.cancel()
+        scaleAuditionJob = null
         audioEngine.stopSequencer()
         _state.update { it.copy(isPlaying = false, currentStep = -1) }
     }
@@ -193,6 +286,7 @@ class StudioViewModel(
 
     fun randomizePattern() {
         val scaleIntervals = Scales.getScale(_state.value.fx.scaleId).intervals
+        val bassIntervals = scaleIntervals.map { it - 12 }
         val newPattern = PatternState(
             kick = BooleanArray(16) { i ->
                 i == 0 || (i == 6 && Random.nextFloat() > 0.4f) ||
@@ -208,7 +302,10 @@ class StudioViewModel(
                 )
             },
             bass = List(16) { i ->
-                MelodicStep((i == 0 || i == 6 || i == 10) && Random.nextFloat() > 0.3f, -12)
+                MelodicStep(
+                    active = (i == 0 || i == 6 || i == 10) && Random.nextFloat() > 0.3f,
+                    pitch = bassIntervals[Random.nextInt(bassIntervals.size.coerceAtMost(4))]
+                )
             }
         )
         _state.update { it.copy(pattern = newPattern) }
@@ -229,7 +326,13 @@ class StudioViewModel(
     }
 
     fun triggerVoice(track: TrackId) {
-        audioEngine.triggerVoice(track)
+        val scale = Scales.getScale(_state.value.fx.scaleId)
+        val root = (scale.intervals.firstOrNull() ?: 0) + _state.value.fx.rootNote
+        when (track) {
+            TrackId.MELODY -> audioEngine.triggerVoice(TrackId.MELODY, root)
+            TrackId.BASS -> audioEngine.triggerVoice(TrackId.BASS, root - 12)
+            else -> audioEngine.triggerVoice(track)
+        }
     }
 
     fun loadSource(id: String) {

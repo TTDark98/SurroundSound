@@ -173,26 +173,36 @@ private data class WelcomePage(
     }
 }
 
-/** A small lamp dot and the wordmark, sized to stay out of the way. */
+/** The welcome wordmark and short product descriptor. */
 @Composable
 private fun BrandMark(modifier: Modifier = Modifier) {
     val t = LocalStudioTokens.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
-                .size(9.dp)
+                .size(12.dp)
                 .clip(CircleShape)
                 .background(t.accent)
         )
-        Spacer(Modifier.width(9.dp))
-        Text(
-            text = "SURROUNDSOUND",
-            color = t.ink,
-            fontSize = studioSize(11.sp, 9.sp),
-            fontWeight = FontWeight.Bold,
-            fontFamily = t.fontUi,
-            letterSpacing = 0.2.em
-        )
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                text = "SuroundSound",
+                color = t.ink,
+                fontSize = studioSize(22.sp, 18.sp),
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = t.fontDisplay,
+                letterSpacing = (-0.02).em
+            )
+            Text(
+                text = "COZY BEAT STUDIO",
+                color = t.sub,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = t.fontUi,
+                letterSpacing = 0.18.em
+            )
+        }
     }
 }
 

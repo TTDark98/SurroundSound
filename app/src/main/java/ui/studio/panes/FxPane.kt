@@ -34,6 +34,7 @@ fun FxPane(
     fx: FxConfig,
     bpm: Int,
     onFxChange: (FxConfig) -> Unit,
+    onScaleSelect: (String) -> Unit = { id -> onFxChange(fx.copy(scaleId = id)) },
     modifier: Modifier = Modifier,
     twoColumn: Boolean = false
 ) {
@@ -44,7 +45,7 @@ fun FxPane(
         // at the same height; side-by-side columns that start at different offsets read as
         // two unrelated lists.
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ScalePanel(fx = fx, onFxChange = onFxChange, columns = 6)
+            ScalePanel(fx = fx, onScaleSelect = onScaleSelect, columns = 6)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -67,13 +68,17 @@ fun FxPane(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ScalePanel(fx = fx, onFxChange = onFxChange)
+        ScalePanel(fx = fx, onScaleSelect = onScaleSelect)
         ParamPanel(params = params)
     }
 }
 
 @Composable
-private fun ScalePanel(fx: FxConfig, onFxChange: (FxConfig) -> Unit, columns: Int = 3) {
+private fun ScalePanel(
+    fx: FxConfig,
+    onScaleSelect: (String) -> Unit,
+    columns: Int = 3
+) {
     val t = LocalStudioTokens.current
     StudioPanel {
         PanelLabel("Musical scale")
@@ -88,7 +93,7 @@ private fun ScalePanel(fx: FxConfig, onFxChange: (FxConfig) -> Unit, columns: In
                         StudioChip(
                             text = StudioFormats.scaleShortName(scale.id),
                             selected = fx.scaleId == scale.id,
-                            onClick = { onFxChange(fx.copy(scaleId = scale.id)) },
+                            onClick = { onScaleSelect(scale.id) },
                             modifier = Modifier.weight(1f),
                             minHeight = 38.dp
                         )
@@ -101,7 +106,7 @@ private fun ScalePanel(fx: FxConfig, onFxChange: (FxConfig) -> Unit, columns: In
         NoteLine(Scales.getScale(fx.scaleId).name)
         if (t.knobFx) {
             Spacer(Modifier.height(4.dp))
-            NoteLine("Drag a dial up or down.")
+            NoteLine("Right or up increases · left or down decreases.")
         }
     }
 }

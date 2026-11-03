@@ -35,7 +35,14 @@ enum class TrackId(
 data class MusicalScale(
     val id: String,
     val name: String,
-    val intervals: List<Int> // semitones from root
+    val intervals: List<Int>, // semitones from root
+    val filterCutoff: Float = 8000f,
+    val distortion: Float = 0.15f,
+    val delayMix: Float = 0.25f,
+    val delayDivision: Int = 2,
+    val delayFeedback: Float = 0.4f,
+    val reverbMix: Float = 0.35f,
+    val swing: Float = 0.25f
 )
 
 data class MelodicStep(

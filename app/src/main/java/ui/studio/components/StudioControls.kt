@@ -186,12 +186,18 @@ fun StudioKnob(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
                     dragging = true
-                    val base = current.value
-                    var travel = 0f
+                    var dragValue = current.value
                     drag(down.id) { pointer ->
-                        travel -= pointer.positionChange().y
+                        // Apply each movement to the latest drag value. Anchoring the whole
+                        // gesture to its starting value makes the dial feel stuck after it
+                        // reaches either end and the user reverses direction.
+                        val movement = pointer.positionChange()
+                        // Right and upward movement turn the indicator clockwise/increase it.
+                        // Normalize the diagonal so a diagonal drag is not twice as fast.
+                        val clockwiseDelta = (movement.x - movement.y) * 0.7071f / 180f
+                        dragValue = (dragValue + clockwiseDelta).coerceIn(0f, 1f)
                         pointer.consume()
-                        onChange.value((base + travel / 180f).coerceIn(0f, 1f))
+                        onChange.value(dragValue)
                     }
                     dragging = false
                 }
