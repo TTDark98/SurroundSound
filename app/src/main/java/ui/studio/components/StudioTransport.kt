@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,42 +61,72 @@ fun StudioTopBar(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val t = LocalStudioTokens.current
+    // At a large system font the wordmark and the style pill cannot share one line, and
+    // ellipsizing the brand is the wrong thing to lose. Give the pill its own row instead.
+    val stacked = trailing == null && LocalDensity.current.fontScale > 1.15f
+
+    if (stacked) {
+        Column(modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BrandBlock(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                ThemeButton(onThemeClick)
+            }
+            Spacer(Modifier.height(8.dp))
+            PresetPill(styleName = styleName, onClick = onStyleClick)
+        }
+        return
+    }
+
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "SurroundSound",
-                color = t.ink,
-                fontSize = studioSize(18.sp, 13.sp),
-                fontWeight = FontWeight.Bold,
-                fontFamily = t.fontDisplay,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = "cozy beat studio",
-                color = t.sub,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = t.fontUi,
-                letterSpacing = 0.18.em,
-                maxLines = 1
-            )
-        }
+        BrandBlock(Modifier.weight(1f))
         if (trailing != null) {
             trailing()
         } else {
             Spacer(Modifier.width(10.dp))
             PresetPill(styleName = styleName, onClick = onStyleClick)
             Spacer(Modifier.width(8.dp))
-            StudioIconButton(onClick = onThemeClick) {
-                Icon(Icons.Filled.Tune, contentDescription = "Theme", modifier = Modifier.size(20.dp))
-            }
+            ThemeButton(onThemeClick)
         }
+    }
+}
+
+@Composable
+private fun BrandBlock(modifier: Modifier = Modifier) {
+    val t = LocalStudioTokens.current
+    Column(modifier) {
+        Text(
+            text = "SurroundSound",
+            color = t.ink,
+            fontSize = studioSize(18.sp, 13.sp),
+            fontWeight = FontWeight.Bold,
+            fontFamily = t.fontDisplay,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = "cozy beat studio",
+            color = t.sub,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = t.fontUi,
+            letterSpacing = 0.18.em,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun ThemeButton(onClick: () -> Unit) {
+    StudioIconButton(onClick = onClick) {
+        Icon(Icons.Filled.Tune, contentDescription = "Theme", modifier = Modifier.size(20.dp))
     }
 }
 
@@ -186,42 +218,61 @@ fun StudioTabs(
 fun TempoPanel(bpm: Int, onBpmChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val t = LocalStudioTokens.current
     StudioPanel(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                PanelLabel("Tempo")
-                Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    StudioNumber("$bpm", size = t.tempoSize, letterSpacing = (-0.02).em)
-                    Spacer(Modifier.width(7.dp))
-                    StudioNumber(
-                        "BPM",
-                        color = t.sub,
-                        size = studioSize(10.5.sp, 9.sp),
-                        weight = FontWeight.SemiBold,
-                        letterSpacing = 0.16.em
-                    )
-                    Spacer(Modifier.height(0.dp))
+        BoxWithConstraints {
+            // In the landscape split the tempo card is only half width, and at a larger font
+            // scale the unit label and full-size steppers no longer fit. Step them down
+            // instead of letting the row spill out of the panel.
+            val tight = maxWidth < 210.dp
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    PanelLabel("Tempo")
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        StudioNumber(
+                            "$bpm",
+                            size = if (tight) t.tempoSize * 0.82f else t.tempoSize,
+                            letterSpacing = (-0.02).em
+                        )
+                        if (!tight) {
+                            Spacer(Modifier.width(7.dp))
+                            StudioNumber(
+                                "BPM",
+                                color = t.sub,
+                                size = studioSize(10.5.sp, 9.sp),
+                                weight = FontWeight.SemiBold,
+                                letterSpacing = 0.16.em
+                            )
+                        }
+                    }
                 }
-            }
-            Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TempoStepper(negative = true, onClick = { onBpmChange((bpm - 1).coerceAtLeast(40)) })
-                TempoStepper(negative = false, onClick = { onBpmChange((bpm + 1).coerceAtMost(220)) })
+                Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 8.dp)) {
+                    TempoStepper(
+                        negative = true,
+                        size = if (tight) 40.dp else 46.dp,
+                        onClick = { onBpmChange((bpm - 1).coerceAtLeast(40)) }
+                    )
+                    TempoStepper(
+                        negative = false,
+                        size = if (tight) 40.dp else 46.dp,
+                        onClick = { onBpmChange((bpm + 1).coerceAtMost(220)) }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TempoStepper(negative: Boolean, onClick: () -> Unit) {
+private fun TempoStepper(negative: Boolean, size: Dp = 46.dp, onClick: () -> Unit) {
     val t = LocalStudioTokens.current
     val shape = if (t.motif == Motif.PIXEL) RoundedCornerShape(t.rInner) else RoundedCornerShape(999.dp)
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(size)
             .clip(shape)
             .background(if (t.motif == Motif.BOTANICAL) t.surface else t.panel2)
             .border(t.bw, t.line2, shape)

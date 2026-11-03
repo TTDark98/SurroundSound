@@ -18,6 +18,7 @@ import com.example.surroundsound.ui.studio.components.ParamRow
 import com.example.surroundsound.ui.studio.components.StudioChip
 import com.example.surroundsound.ui.studio.components.StudioPanel
 import com.example.surroundsound.ui.theme.LocalStudioTokens
+import kotlin.math.roundToInt
 
 /** One dial's worth of state, so the rack can be laid out in one or two columns. */
 private data class FxParam(
@@ -39,23 +40,27 @@ fun FxPane(
     val params = fxParams(fx, bpm, onFxChange)
 
     if (twoColumn) {
-        // The wide frame splits the rack in two: scale and half the dials, then the rest.
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        // The wide frame keeps the scale on one full-width row so both dial columns start
+        // at the same height; side-by-side columns that start at different offsets read as
+        // two unrelated lists.
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ScalePanel(fx = fx, onFxChange = onFxChange, columns = 6)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ScalePanel(fx = fx, onFxChange = onFxChange)
-                ParamPanel(params = params.subList(0, 3))
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ParamPanel(params = params.subList(3, params.size))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ParamPanel(params = params.subList(0, 3))
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ParamPanel(params = params.subList(3, params.size))
+                }
             }
         }
         return
@@ -68,13 +73,13 @@ fun FxPane(
 }
 
 @Composable
-private fun ScalePanel(fx: FxConfig, onFxChange: (FxConfig) -> Unit) {
+private fun ScalePanel(fx: FxConfig, onFxChange: (FxConfig) -> Unit, columns: Int = 3) {
     val t = LocalStudioTokens.current
     StudioPanel {
         PanelLabel("Musical scale")
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Scales.ALL_SCALES.chunked(3).forEach { row ->
+            Scales.ALL_SCALES.chunked(columns).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -88,7 +93,7 @@ private fun ScalePanel(fx: FxConfig, onFxChange: (FxConfig) -> Unit) {
                             minHeight = 38.dp
                         )
                     }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -156,7 +161,7 @@ private fun fxParams(
             fraction = (division - StudioFormats.MIN_DELAY_DIV).toFloat() /
                 (divisions.size - 1).coerceAtLeast(1),
             onChange = { fraction ->
-                val index = (fraction * (divisions.size - 1)).toInt()
+                val index = (fraction * (divisions.size - 1)).roundToInt()
                     .coerceIn(0, divisions.size - 1)
                 onFxChange(fx.copy(delayTime = StudioFormats.delaySeconds(divisions[index], bpm)))
             }

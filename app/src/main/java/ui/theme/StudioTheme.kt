@@ -381,6 +381,7 @@ private fun StudioTokens.materialScheme() =
 object ThemePreference {
     private const val FILE = "surroundsound.studio"
     private const val KEY_THEME = "theme"
+    private const val KEY_INTRO_SEEN = "intro_seen"
 
     fun load(context: Context): StudioTheme {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -391,6 +392,18 @@ object ThemePreference {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_THEME, theme.id)
+            .apply()
+    }
+
+    /** The welcome poster is shown once, then the studio opens straight away. */
+    fun hasSeenIntro(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getBoolean(KEY_INTRO_SEEN, false)
+
+    fun markIntroSeen(context: Context) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_INTRO_SEEN, true)
             .apply()
     }
 }

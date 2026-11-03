@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -398,19 +402,28 @@ private fun PitchPanel(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            scaleIntervals.forEach { semitone ->
-                val selected = semitone == currentPitch
-                StudioChip(
-                    text = "${if (semitone > 0) "+" else ""}$semitone",
-                    selected = selected,
-                    onClick = { onSetPitch(semitone) },
-                    modifier = Modifier.weight(1f),
-                    minHeight = 34.dp
-                )
+        BoxWithConstraints {
+            // Seven chips plus their labels stop fitting once the font grows; let the
+            // strip scroll rather than ellipsizing every note into "+…".
+            val tight = LocalDensity.current.fontScale > 1.15f || maxWidth < 360.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (tight) Modifier.horizontalScroll(rememberScrollState()) else Modifier
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                scaleIntervals.forEach { semitone ->
+                    val selected = semitone == currentPitch
+                    StudioChip(
+                        text = "${if (semitone > 0) "+" else ""}$semitone",
+                        selected = selected,
+                        onClick = { onSetPitch(semitone) },
+                        modifier = if (tight) Modifier.widthIn(min = 48.dp) else Modifier.weight(1f),
+                        minHeight = 34.dp
+                    )
+                }
             }
         }
     }

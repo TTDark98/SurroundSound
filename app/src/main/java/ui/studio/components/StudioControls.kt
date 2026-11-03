@@ -1,9 +1,9 @@
 package com.example.surroundsound.ui.studio.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,10 +48,11 @@ fun StudioSlider(
     modifier: Modifier = Modifier
 ) {
     val t = LocalStudioTokens.current
-    val current = rememberUpdatedState(fraction)
+    // The parent rebuilds this lambda on every value change, but the gesture coroutine
+    // outlives it. Reading it through a state keeps a drag from writing stale values back
+    // over the other parameters.
+    val onChange = rememberUpdatedState(onFractionChange)
     var widthPx by remember { mutableFloatStateOf(1f) }
-    var dragBase by remember { mutableFloatStateOf(0f) }
-    var dragAccum by remember { mutableFloatStateOf(0f) }
 
     Box(
         modifier = modifier
@@ -57,20 +60,15 @@ fun StudioSlider(
             .height(26.dp)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    onFractionChange((offset.x / widthPx).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        dragBase = current.value
-                        dragAccum = 0f
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Claim the gesture so the page scroll cannot steal the drag.
+                    down.consume()
+                    onChange.value((down.position.x / widthPx).coerceIn(0f, 1f))
+                    drag(down.id) { pointer ->
+                        onChange.value((pointer.position.x / widthPx).coerceIn(0f, 1f))
+                        pointer.consume()
                     }
-                ) { change, amount ->
-                    change.consume()
-                    dragAccum += amount
-                    onFractionChange((dragBase + dragAccum / widthPx).coerceIn(0f, 1f))
                 }
             }
     ) {
@@ -175,22 +173,27 @@ fun StudioKnob(
 ) {
     val t = LocalStudioTokens.current
     val current = rememberUpdatedState(fraction)
-    var dragBase by remember { mutableFloatStateOf(0f) }
-    var dragAccum by remember { mutableFloatStateOf(0f) }
+    val onChange = rememberUpdatedState(onFractionChange)
+    var dragging by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
             .size(54.dp)
+            // Vertical drags on a dial used to fight the page scroll, and the callback
+            // captured at first composition wrote stale fx values back on every move.
             .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        dragBase = current.value
-                        dragAccum = 0f
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    dragging = true
+                    val base = current.value
+                    var travel = 0f
+                    drag(down.id) { pointer ->
+                        travel -= pointer.positionChange().y
+                        pointer.consume()
+                        onChange.value((base + travel / 180f).coerceIn(0f, 1f))
                     }
-                ) { change, amount ->
-                    change.consume()
-                    dragAccum -= amount
-                    onFractionChange((dragBase + dragAccum / 180f).coerceIn(0f, 1f))
+                    dragging = false
                 }
             }
     ) {
@@ -206,7 +209,12 @@ fun StudioKnob(
                 radius = radius,
                 center = center
             )
-            drawCircle(t.line2, radius = radius, center = center, style = Stroke(t.bw.toPx()))
+            drawCircle(
+                color = if (dragging) t.accent else t.line2,
+                radius = radius,
+                center = center,
+                style = Stroke(if (dragging) 2.dp.toPx() else t.bw.toPx())
+            )
             // engraved tick ring
             val ticks = 28
             for (i in 0 until ticks) {

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">SurroundSound</string>
+    <string name="welcome_start">Enter the studio</string>
 </resources>

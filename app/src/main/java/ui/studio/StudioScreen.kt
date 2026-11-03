@@ -79,6 +79,7 @@ fun StudioScreen(
     onApplyTheme: (StudioTheme) -> Unit,
     onPreviewTheme: (StudioTheme) -> Unit,
     onCancelPreview: () -> Unit,
+    onReplayIntro: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: StudioViewModel = viewModel()
 ) {
@@ -168,7 +169,7 @@ fun StudioScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = if (isLandscape) 900.dp else 640.dp)
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(horizontal = 16.dp)
@@ -384,6 +385,10 @@ fun StudioScreen(
                 viewModel.setThemePickerOpen(false)
                 onApplyTheme(pickerSelection)
                 viewModel.showToast("${pickerSelection.displayName} applied")
+            },
+            onReplayIntro = {
+                viewModel.setThemePickerOpen(false)
+                onReplayIntro()
             },
             onClose = { viewModel.setThemePickerOpen(false) }
         )
