@@ -60,6 +60,7 @@ fun ThemePickerScreen(
     onPreview: (StudioTheme) -> Unit,
     onApply: () -> Unit,
     onReplayIntro: () -> Unit,
+    onSignOut: () -> Unit,
     onClose: () -> Unit
 ) {
     val t = LocalStudioTokens.current
@@ -155,6 +156,12 @@ fun ThemePickerScreen(
                     StudioButton(
                         text = "Replay welcome",
                         onClick = onReplayIntro,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    StudioButton(
+                        text = "Sign out",
+                        onClick = onSignOut,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(24.dp))

@@ -40,3 +40,12 @@ Thumbs.db
 *.rej
 *.log
 cspell.json
+
+# Backend / Python / SQLite
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+*.sqlite
+*.db
+

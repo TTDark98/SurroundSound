@@ -62,6 +62,27 @@ font scaling are handled throughout.
 2. **File > Open…** and pick this repository's root folder — the one holding `settings.gradle.kts`.
 3. Let Gradle sync, pick a device or emulator, and **Run (▶)**.
 
+## 🔐 Sign-in backend
+
+The app includes email/password registration and sign-in. The companion API uses Python's standard
+library and SQLite, hashes passwords with PBKDF2-HMAC-SHA256, and issues revocable 30-day sessions.
+Run it from the repository root:
+
+```bash
+python3 backend/server.py
+```
+
+The API listens on port `8001` and creates `backend/surroundsound.sqlite3` on first start. Android
+emulators use `http://10.0.2.2:8001` by default. Keep the server running while signing in. For a
+physical device, configure the app's Gradle property `SURROUNDSOUND_API_BASE_URL` to the computer's
+LAN address (for example `http://192.168.1.20:8001`) and make sure the device can reach that port.
+In Android Studio, add `-PSURROUNDSOUND_API_BASE_URL=http://192.168.1.20:8001` to Gradle arguments.
+
+The API supports `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, and
+`POST /auth/logout`. Set `PORT` and `SURROUNDSOUND_DB` to change the server port and database path.
+For a public deployment, host the API behind HTTPS and point the Gradle property at its HTTPS URL;
+the cleartext allowance in the Android manifest is for local development.
+
 ## 🛠️ Command line
 
 From the repository root:

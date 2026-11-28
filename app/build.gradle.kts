@@ -27,7 +27,7 @@ android {
     buildFeatures {
       compose = true
       aidl = false
-      buildConfig = false
+      buildConfig = true
       shaders = false
     }
 
@@ -37,6 +37,11 @@ android {
       }
     }
 }
+
+val authApiBaseUrl = providers.gradleProperty("SURROUNDSOUND_API_BASE_URL")
+    .orElse("http://10.0.2.2:8001")
+    .get()
+android.defaultConfig.buildConfigField("String", "AUTH_API_BASE_URL", "\"$authApiBaseUrl\"")
 
 kotlin {
     jvmToolchain(17)

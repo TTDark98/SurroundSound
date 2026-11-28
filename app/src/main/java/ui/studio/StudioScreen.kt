@@ -80,6 +80,7 @@ fun StudioScreen(
     onPreviewTheme: (StudioTheme) -> Unit,
     onCancelPreview: () -> Unit,
     onReplayIntro: () -> Unit = {},
+    onSignOut: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: StudioViewModel = viewModel()
 ) {
@@ -390,6 +391,10 @@ fun StudioScreen(
             onReplayIntro = {
                 viewModel.setThemePickerOpen(false)
                 onReplayIntro()
+            },
+            onSignOut = {
+                viewModel.setThemePickerOpen(false)
+                onSignOut()
             },
             onClose = { viewModel.setThemePickerOpen(false) }
         )

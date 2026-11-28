@@ -1,12 +1,7 @@
 package com.example.surroundsound.ui.welcome
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -206,22 +200,11 @@ private fun BrandMark(modifier: Modifier = Modifier) {
     }
 }
 
-/** The photograph, cropped into the studio's own panel shape with a very slow zoom. */
+/** The photograph, cropped into the studio's own panel shape. */
 @Composable
 private fun PhotoCard(pager: PagerState, modifier: Modifier = Modifier) {
     val t = LocalStudioTokens.current
     val shape = RoundedCornerShape(t.rPanel)
-
-    // A barely-there drift keeps the still photograph from looking like a dead screenshot.
-    val zoom by rememberInfiniteTransition(label = "welcome-photo").animateFloat(
-        initialValue = 1f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "zoom"
-    )
 
     Box(
         modifier
@@ -237,12 +220,7 @@ private fun PhotoCard(pager: PagerState, modifier: Modifier = Modifier) {
                 painter = painterResource(WelcomePage.ALL[index].image),
                 contentDescription = WelcomePage.ALL[index].title,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = zoom
-                        scaleY = zoom
-                    }
+                modifier = Modifier.fillMaxSize()
             )
         }
         // Sink the bottom edge into the card so the crop never ends on a hard line.
